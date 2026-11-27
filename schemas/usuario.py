@@ -7,7 +7,6 @@ class UsuarioPostSchemas(BaseModel): # o que a API espera receber do usuário
     email: str
     senha: str
     ativo: bool
-    admin: bool
 
     model_config = ConfigDict(from_attributes=True)
 

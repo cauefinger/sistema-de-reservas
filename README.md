@@ -1,28 +1,86 @@
-O Sistema de Reservas é uma aplicação desenvolvida para facilitar o gerenciamento de recursos, horários, valores e disponibilidade, permitindo organizar reservas de forma prática e segura, 
-evitando conflitos de horários.
+# Sistema de Reservas
 
+API REST para gerenciar a locação de espaços (quadras, salas, auditórios, estúdios e outros), com cálculo automático do valor e bloqueio de conflitos de horário.
 
-=========== TAREFAS =============
+## Funcionalidades
 
-[OK] Criar tabela locacao
-[OK] Fazer o GET da rota de locações
-[OK] Passar a lógica que está no controller de recurso para service
-[OK] Passar a lógica que está no controller de locacao para service
+- Cadastro de usuários com senha armazenada em hash
+- Login com token JWT de acesso (60 minutos) e de renovação (7 dias)
+- Cadastro e listagem de recursos, com tipo e valor por hora
+- Criação e listagem de locações:
+  - valor total calculado pela duração e pelo valor por hora do recurso
+  - recusa de horários que se sobrepõem a outra locação não cancelada
+  - recusa de recurso inexistente, inativo ou sem valor por hora
 
+## Tecnologias
 
+Python 3.13, FastAPI, Pydantic, SQLAlchemy, PostgreSQL 16, Docker Compose, PyJWT e pwdlib (Argon2).
 
-GET DE CONTROLLER LOCACAO E GET DE CONTROLLER RECURSO FEITO, PROXIMO PASSO FAZER POST?
+## Como rodar
 
-[ ] Mover docker compose pro .env, criando git ignore e .env de fato
-[OK] Corrigir estrutura do locacao
-[OK] Adicionar a lógica de valores, considerando os dias do recurso alocado e o proprio valor do recurso, com timedelta e timezone no service de locacao
-[OK] Rota de criar usuário
-[OK] Executar testes de rota já com o usuário
-[OK] Validar rota de usuarios (controller e service)
-[OK] Fazer HASH
-[ ] Em um melhor momento, adicionar token e refresh token, depois de executar testes com usuário e hash.
-[ ] Melhorar status da locação
-[OK] Criar a rota de login com token jwt (deixar refresh token para depois)
-[OK] Testar login/logar com o jwt
-[ ] Fazer refresh token
-[ ] Pedir token para acessar as rotas
+Pré-requisitos: Python 3.13 e Docker. Os comandos abaixo são para PowerShell.
+
+1. Clone o repositório e entre na pasta:
+
+   ```powershell
+   git clone https://github.com/cauefinger/sistema-de-reservas.git
+   cd sistema-de-reservas
+   ```
+
+2. Crie o ambiente virtual e instale as dependências:
+
+   ```powershell
+   python -m venv .venv
+   .venv\Scripts\Activate.ps1
+   pip install -r requirements.txt
+   ```
+
+3. Crie o arquivo `.env` a partir do exemplo e preencha a `SECRET_KEY`:
+
+   ```powershell
+   copy .env.example .env
+   python -c "import secrets; print(secrets.token_hex(32))"
+   ```
+
+4. Suba o banco de dados:
+
+   ```powershell
+   docker compose up -d
+   ```
+
+5. Inicie a API (as tabelas são criadas na primeira execução):
+
+   ```powershell
+   uvicorn main:app --reload
+   ```
+
+A documentação interativa fica em http://127.0.0.1:8000/docs.
+
+## Rotas
+
+| Método | Rota | Descrição |
+|---|---|---|
+| POST | `/autenticacao/create` | Cadastra um usuário |
+| POST | `/autenticacao/login` | Retorna os tokens de acesso e de renovação |
+| POST | `/autenticacao/refresh` | Gera um novo token de acesso |
+| GET | `/recurso/` | Lista os recursos |
+| POST | `/recurso/` | Cadastra um recurso |
+| GET | `/locacao/` | Lista as locações |
+| POST | `/locacao/` | Cria uma locação |
+
+## Estrutura
+
+```
+controller/   rotas da API
+service/      regras de negócio
+model/        tabelas (SQLAlchemy)
+schemas/      validação de entrada e saída (Pydantic)
+database/     conexão com o banco
+security.py   geração dos tokens JWT
+```
+
+## Próximos passos
+
+- [ ] Exigir token para acessar as rotas de recurso e locação
+- [ ] Melhorar o controle de status da locação
+- [ ] Mover as credenciais do `docker-compose.yml` para o `.env`
